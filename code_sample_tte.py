@@ -127,7 +127,7 @@ def weighted_cox_regression(df):
     
     # Using lifelines with sample weights
     cph = CoxPHFitter()
-    df_cox = df[['treatment', 'observed_time', 'event']].copy()
+    df_cox = df[['treatment', 'observed_time', 'event', 'ipw_weight']].copy()
     
     # Fit with IPW weights
     cph.fit(df_cox, duration_col='observed_time', 
