@@ -9,10 +9,11 @@ format:
     theme: cosmo
     fig-width: 10
     fig-height: 7
+    embed-resources: true
 execute:
   echo: false
   warning: false
-message: false
+  message: false
 ---
 
 ## Overview
@@ -33,7 +34,9 @@ This demonstration showcases **R-based network science** for pediatric health se
 ```{r, fig.cap="Pediatric Hospital Referral Network - 20 hospitals colored by detected community"}
 library(igraph)
 library(ggraph)
+library(dplyr)
 library(ggplot2)
+options(bitmapType = "cairo")
 
 set.seed(42)
 
@@ -48,11 +51,12 @@ V(g)$name <- c("MGH", "BWH", "CHOP", "BCH", "BMC", "Tufts",
 # Detect communities
 comm <- cluster_louvain(g)
 V(g)$community <- membership(comm)
+V(g)$degree <- degree(g)
 
 # Plot
 ggraph(g, layout = "fr") +
   geom_edge_link(alpha = 0.3, color = "gray60") +
-  geom_node_point(aes(color = factor(community), size = degree(g)), 
+  geom_node_point(aes(color = factor(community), size = degree),
                   alpha = 0.8) +
   geom_node_text(aes(label = name), repel = TRUE, size = 3) +
   scale_color_brewer(palette = "Set2", name = "Community") +

@@ -5,53 +5,62 @@ on:
     branches: [main]
     paths:
       - 'network-science-demo/**'
+      - '.github/workflows/quarto-render.yml'
   workflow_dispatch:
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # ubuntu-latest (26.04 resolute) only has RSPM binaries for the current
+      # R release. R 4.3.0 forces a source solve: Bioconductor 3.18 404s and
+      # current Matrix/igraph builds refuse R < 4.4, so pak hangs or errors.
       - name: Setup R
         uses: r-lib/actions/setup-r@v2
         with:
-          r-version: '4.3.0'
+          r-version: release
           use-public-rspm: true
 
-      - name: Install system dependencies
+      - name: Install R packages
+        timeout-minutes: 5
+        shell: Rscript {0}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev \
-            libfontconfig1-dev libfreetype6-dev libpng-dev libtiff5-dev \
-            libjpeg-dev libfribidi-dev libharfbuzz-dev libxt-dev
-
-      - name: Install R packages with caching
-        uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          packages: |
-            knitr
-            rmarkdown
-            igraph
-            ggraph
-            dplyr
-            ggplot2
+          pkgs <- c("knitr", "rmarkdown", "igraph", "ggraph", "dplyr", "ggplot2")
+          options(
+            Ncpus = parallel::detectCores(),
+            install.packages.compile.from.source = "never"
+          )
+          message("CRAN repo: ", getOption("repos")[["CRAN"]])
+          install.packages(pkgs)
+          missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing)) {
+            stop("Failed to install: ", paste(missing, collapse = ", "), call. = FALSE)
+          }
 
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
+      # Render outside the website project so _quarto.yml does not swallow
+      # the single-file output. embed-resources keeps plots inside one HTML.
       - name: Render Quarto document
         run: |
-          cd network-science-demo
-          quarto render network_viz_demo.qmd --to html --output ../network-viz-demo.html
+          workdir=$(mktemp -d)
+          cp network-science-demo/network_viz_demo.qmd "$workdir/"
+          cd "$workdir"
+          quarto render network_viz_demo.qmd --to html -o network-viz-demo.html
+          test -s network-viz-demo.html
+          cp network-viz-demo.html "$GITHUB_WORKSPACE/network-viz-demo.html"
 
       - name: Commit rendered file
         run: |
           git config user.name 'GitHub Actions'
           git config user.email 'actions@github.com'
-          git add network-viz-demo.html network-science-demo/
+          git add network-viz-demo.html
           git diff --staged --quiet || git commit -m 'Add network visualization demo'
           git push
