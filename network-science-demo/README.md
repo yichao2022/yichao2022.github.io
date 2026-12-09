@@ -125,3 +125,6 @@ This is a self-contained demonstration. Everything needed to reproduce the analy
 **Created**: December 2026  
 **Author**: Yichao Jin, Ph.D.  
 **Purpose**: Technical demonstration for postdoctoral position in network science
+
+
+<!-- Triggered workflow: 2026-12-08T20:09:48.115837 -->
