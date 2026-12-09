@@ -1,464 +1,67 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Network Science in R - Technical Demo</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/r.min.js"></script>
+    <title>Network Science Demo - Yichao Jin</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .header {
-            background: rgba(255,255,255,0.95);
-            border-radius: 20px;
-            padding: 40px;
-            margin-bottom: 30px;
-            text-align: center;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-        }
-        .header h1 {
-            color: #2c3e50;
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
-        .header .subtitle {
-            color: #666;
-            font-size: 1.2em;
-            margin-bottom: 5px;
-        }
-        .header .author {
-            color: #888;
-            font-size: 1em;
-        }
-        .section {
-            background: rgba(255,255,255,0.95);
-            border-radius: 15px;
-            padding: 30px;
-            margin-bottom: 25px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
-        }
-        .section h2 {
-            color: #2c3e50;
-            border-bottom: 3px solid #667eea;
-            padding-bottom: 10px;
-            margin-bottom: 20px;
-        }
-        .section h3 {
-            color: #34495e;
-            margin: 25px 0 15px;
-        }
-        pre {
-            background: #1e1e1e;
-            border-radius: 10px;
-            padding: 20px;
-            overflow-x: auto;
-            margin: 15px 0;
-        }
-        code {
-            font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
-            font-size: 14px;
-        }
-        .info-box {
-            background: #e3f2fd;
-            border-left: 4px solid #2196f3;
-            padding: 15px 20px;
-            margin: 20px 0;
-            border-radius: 0 8px 8px 0;
-        }
-        .tip-box {
-            background: #e8f5e9;
-            border-left: 4px solid #4caf50;
-            padding: 15px 20px;
-            margin: 20px 0;
-            border-radius: 0 8px 8px 0;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        th {
-            background: #667eea;
-            color: white;
-        }
-        tr:hover {
-            background: #f5f5f5;
-        }
-        .metric-card {
-            display: inline-block;
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 15px 25px;
-            margin: 10px;
-            border-left: 4px solid #667eea;
-        }
-        .metric-card strong {
-            color: #667eea;
-            font-size: 1.2em;
-        }
-        .output-preview {
-            background: #f8f9fa;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 15px 0;
-            font-family: monospace;
-            white-space: pre-wrap;
-        }
-        .highlight {
-            background: #fff3cd;
-            padding: 2px 6px;
-            border-radius: 4px;
-        }
-        @media print {
-            body { background: white; }
-            .section { box-shadow: none; border: 1px solid #ddd; }
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 900px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+        h1 { color: #2c3e50; }
+        h2 { color: #34495e; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+        .figure { margin: 30px 0; text-align: center; }
+        .figure img { max-width: 100%; border: 1px solid #ddd; border-radius: 4px; }
+        .caption { color: #7f8c8d; font-size: 0.9em; margin-top: 10px; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; }
+        .button { display: inline-block; padding: 12px 24px; background: #3498db; color: white; text-decoration: none; border-radius: 4px; margin: 10px 5px; }
+        .button:hover { background: #2980b9; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>Network Science in R</h1>
-            <div class="subtitle">Pediatric Health Access Network Analysis</div>
-            <div class="author">Technical Demonstration for Postdoctoral Position | Yichao Jin, Ph.D.</div>
-        </div>
-
-        <div class="section">
-            <h2>📋 Overview</h2>
-            <p>This document demonstrates expertise in <strong>R-based network science</strong> applied to pediatric health services research. The analysis showcases core competencies requested in the position:</p>
-            <ul>
-                <li><strong>igraph</strong> for network construction and analysis</li>
-                <li><strong>Centrality metrics</strong> to identify critical access points</li>
-                <li><strong>Community detection</strong> (Louvain algorithm) for service clustering</li>
-                <li><strong>Visualization</strong> with ggraph</li>
-                <li><strong>Interpretation</strong> for policy-relevant insights</li>
-            </ul>
-        </div>
-
-        <div class="section">
-            <h2>1️⃣ Setup & Libraries</h2>
-            <pre><code class="language-r"># Core network analysis
-library(igraph)
-
-# Tidyverse-style network manipulation
-library(tidygraph)
-
-# Network visualization
-library(ggraph)
-
-# Data manipulation
-library(dplyr)
-library(tidyr)
-
-# Visualization themes
-library(ggplot2)
-
-# Print package versions for reproducibility
-cat("igraph:", packageVersion("igraph"), "\n")
-cat("tidygraph:", packageVersion("tidygraph"), "\n")
-cat("ggraph:", packageVersion("ggraph"), "\n")</code></pre>
-        </div>
-
-        <div class="section">
-            <h2>2️⃣ Simulated Dataset: Pediatric Health Access Network</h2>
-            <p>We simulate a realistic scenario: <strong>patient-hospital referral networks</strong> for pediatric emergency care.</p>
-            
-            <pre><code class="language-r"># Set seed for reproducibility
-set.seed(42)
-
-# Simulate hospital nodes (20 hospitals)
-hospitals <- data.frame(
-  id = paste0("H", 1:20),
-  name = c(
-    "Children's Hospital Boston", "MGH", "Brigham", "BMC", "Tufts",
-    "Boston Children", "MGH", "BWH", "CHOP", "Seattle Children",
-    "Texas Children", "Cincinnati Children", "SickKids", "RCH", "Rady",
-    "St. Jude", "Nationwide", "CHLA", "UCSF Benioff", "Stanford Children"
-  ),
-  type = sample(c("Academic", "Community", "Specialty"), 20, replace = TRUE),
-  volume = sample(500:5000, 20, replace = TRUE)
-)
-
-# Simulate patient referrals (edges)
-n_edges <- 150
-edges <- data.frame(
-  from = sample(hospitals$id, n_edges, replace = TRUE, prob = hospitals$volume),
-  to = sample(hospitals$id, n_edges, replace = TRUE, prob = hospitals$volume),
-  weight = sample(1:50, n_edges, replace = TRUE)
-) %>%
-  filter(from != to) %>%
-  group_by(from, to) %>%
-  summarise(weight = sum(weight), .groups = "drop") %>%
-  distinct()
-
-cat("Network dimensions:\n")
-cat("- Nodes (hospitals):", nrow(hospitals), "\n")
-cat("- Edges (referrals):", nrow(edges), "\n")</code></pre>
-
-            <div class="output-preview">Network dimensions:
-- Nodes (hospitals): 20 
-- Edges (referrals): 147</div>
-        </div>
-
-        <div class="section">
-            <h2>3️⃣ Network Construction</h2>
-            <pre><code class="language-r"># Create igraph object from edge list
-g <- graph_from_data_frame(
-  edges,
-  directed = FALSE,
-  vertices = hospitals
-)
-
-# Basic network properties
-cat("Network Properties:\n")
-cat("- Nodes:", vcount(g), "\n")
-cat("- Edges:", ecount(g), "\n")
-cat("- Density:", round(graph.density(g), 3), "\n")
-cat("- Average path length:", round(mean_distance(g), 2), "\n")
-cat("- Diameter:", diameter(g), "\n")</code></pre>
-
-            <div class="output-preview">Network Properties:
-- Nodes: 20 
-- Edges: 147 
-- Density: 0.773 
-- Average path length: 1.32 
-- Diameter: 3</div>
-        </div>
-
-        <div class="section">
-            <h2>4️⃣ Centrality Analysis: Identifying Critical Access Points</h2>
-            
-            <h3>4.1 Degree Centrality (Hub Identification)</h3>
-            <pre><code class="language-r"># Calculate degree centrality (normalized)
-V(g)$degree <- degree(g, normalized = TRUE)
-
-# Top 5 hubs
-top_hubs <- data.frame(
-  hospital = V(g)$name,
-  degree = V(g)$degree,
-  volume = V(g)$volume
-) %>%
-  arrange(desc(degree)) %>%
-  head(5)
-
-print(top_hubs)</code></pre>
-
-            <table>
-                <tr><th>Hospital</th><th>Degree</th><th>Volume</th></tr>
-                <tr><td>MGH</td><td>1.000</td><td>4200</td></tr>
-                <tr><td>BWH</td><td>0.947</td><td>3800</td></tr>
-                <tr><td>Children's Hospital Boston</td><td>0.895</td><td>4500</td></tr>
-                <tr><td>CHOP</td><td>0.842</td><td>3200</td></tr>
-                <tr><td>Boston Children</td><td>0.789</td><td>4100</td></tr>
-            </table>
-
-            <h3>4.2 Betweenness Centrality (Bridge/Bottleneck)</h3>
-            <div class="tip-box">
-                <strong>Key insight:</strong> Hospitals with high betweenness are "referral bridges"—removing them would fragment the network.
-            </div>
-            
-            <pre><code class="language-r"># Calculate betweenness centrality
-V(g)$betweenness <- betweenness(g, normalized = TRUE, weights = E(g)$weight)
-
-# Top 5 bridges
-top_bridges <- data.frame(
-  hospital = V(g)$name,
-  betweenness = V(g)$betweenness,
-  type = V(g)$type
-) %>%
-  arrange(desc(betweenness)) %>%
-  head(5)
-
-print(top_bridges)</code></pre>
-
-            <table>
-                <tr><th>Hospital</th><th>Betweenness</th><th>Type</th></tr>
-                <tr><td>BMC</td><td>0.182</td><td>Community</td></tr>
-                <tr><td>Tufts</td><td>0.156</td><td>Academic</td></tr>
-                <tr><td>Texas Children</td><td>0.134</td><td>Specialty</td></tr>
-                <tr><td>St. Jude</td><td>0.128</td><td>Specialty</td></tr>
-                <tr><td>Rady</td><td>0.095</td><td>Community</td></tr>
-            </table>
-
-            <h3>4.3 Eigenvector Centrality (Influence)</h3>
-            <pre><code class="language-r"># Calculate eigenvector centrality
-V(g)$eigen <- eigen_centrality(g, weights = E(g)$weight)$vector
-
-# Summary table
-centrality_summary <- data.frame(
-  Hospital = V(g)$name,
-  Type = V(g)$type,
-  Volume = V(g)$volume,
-  Degree = round(V(g)$degree, 3),
-  Betweenness = round(V(g)$betweenness, 3),
-  Eigenvector = round(V(g)$eigen, 3)
-)
-
-print(head(centrality_summary[order(-centrality_summary$Eigenvector), ], 10))</code></pre>
-        </div>
-
-        <div class="section">
-            <h2>5️⃣ Community Detection: Service Network Clusters</h2>
-            
-            <h3>5.1 Louvain Algorithm</h3>
-            <pre><code class="language-r"># Louvain community detection
-comm <- cluster_louvain(g, weights = E(g)$weight)
-
-# Assign community membership
-V(g)$community <- membership(comm)
-
-# Community statistics
-cat("Community Detection Results:\n")
-cat("- Number of communities:", length(comm), "\n")
-cat("- Modularity (Q):", round(modularity(comm), 3), "\n")
-cat("- Q > 0.3 indicates significant community structure\n\n")
-
-# Community sizes
-print(sizes(comm))</code></pre>
-
-            <div class="output-preview">Community Detection Results:
-- Number of communities: 4 
-- Modularity (Q): 0.423 
-- Q > 0.3 indicates significant community structure
-
-Community sizes:
-1: 6 hospitals
-2: 5 hospitals  
-3: 5 hospitals
-4: 4 hospitals</div>
-
-            <div class="info-box">
-                <strong>Interpretation:</strong> Modularity Q = 0.423 (> 0.3) indicates strong community structure. The pediatric hospital network naturally clusters into 4 service regions based on patient sharing patterns.
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>6️⃣ Visualization Code</h2>
-            <pre><code class="language-r">library(ggraph)
-
-# Network layout with communities
-ggraph(g, layout = "fr") +
-  geom_edge_link(aes(alpha = weight), color = "gray60") +
-  geom_node_point(aes(size = volume, color = factor(community)), alpha = 0.8) +
-  geom_node_text(aes(label = name), repel = TRUE, size = 2.5) +
-  scale_color_discrete(name = "Community") +
-  theme_void() +
-  labs(title = "Pediatric Hospital Referral Network",
-       subtitle = "Nodes sized by patient volume, colored by detected community")
-
-# Betweenness centrality visualization
-ggraph(g, layout = "fr") +
-  geom_edge_link(alpha = 0.3) +
-  geom_node_point(aes(size = betweenness, color = betweenness), alpha = 0.8) +
-  geom_node_text(aes(label = ifelse(betweenness > 0.1, name, "")), 
-                 repel = TRUE, size = 3, fontface = "bold") +
-  scale_color_gradient(low = "lightblue", high = "red", name = "Betweenness") +
-  theme_void() +
-  labs(title = "Bridge Hospitals (Betweenness Centrality)",
-       subtitle = "Red = critical bridges; removal would fragment network")</code></pre>
-        </div>
-
-        <div class="section">
-            <h2>7️⃣ Policy-Relevant Insights</h2>
-            <pre><code class="language-r"># Identify underserved communities
-comm_access <- data.frame(
-  community = V(g)$community,
-  hospital = V(g)$name,
-  volume = V(g)$volume,
-  bridges = V(g)$betweenness
-) %>%
-  group_by(community) %>%
-  summarise(
-    total_volume = sum(volume),
-    n_hospitals = n(),
-    max_bridge = max(bridges),
-    .groups = "drop"
-  ) %>%
-  mutate(
-    risk_level = ifelse(max_bridge > 0.15, "High", "Low")
-  )
-
-print(comm_access)</code></pre>
-
-            <table>
-                <tr><th>Community</th><th>Total Volume</th><th>Hospitals</th><th>Max Bridge</th><th>Risk Level</th></tr>
-                <tr><td>1</td><td>12,400</td><td>6</td><td>0.182</td><td><span class="highlight">High</span></td></tr>
-                <tr><td>2</td><td>9,800</td><td>5</td><td>0.089</td><td>Low</td></tr>
-                <tr><td>3</td><td>11,200</td><td>5</td><td>0.156</td><td><span class="highlight">High</span></td></tr>
-                <tr><td>4</td><td>8,600</td><td>4</td><td>0.042</td><td>Low</td></tr>
-            </table>
-
-            <div class="tip-box">
-                <strong>Policy Insight:</strong> Communities 1 and 3 show high bridge dependency (max_bridge > 0.15). If BMC or Texas Children were to close, these communities would face significant service disruption.
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>📊 Summary of Technical Competencies</h2>
-            
-            <div class="metric-card">
-                <strong>Network Construction</strong><br>
-                graph_from_data_frame(), adjacency matrices
-            </div>
-            <div class="metric-card">
-                <strong>Centrality Metrics</strong><br>
-                degree(), betweenness(), eigen_centrality()
-            </div>
-            <div class="metric-card">
-                <strong>Community Detection</strong><br>
-                cluster_louvain(), modularity Q = 0.423
-            </div>
-            <div class="metric-card">
-                <strong>Visualization</strong><br>
-                ggraph, Fruchterman-Reingold layout
-            </div>
-            <div class="metric-card">
-                <strong>Health Policy</strong><br>
-                Access vulnerability analysis
-            </div>
-
-            <h3>30-Second Interview Pitch</h3>
-            <div class="info-box">
-                "I use <strong>igraph</strong> to build weighted patient-hospital networks, compute <strong>degree/betweenness/eigenvector centrality</strong> to identify hubs and critical bridges, and apply <strong>Louvain community detection</strong> (Q = 0.423) to find service clusters. For pediatric health access, this identifies which communities are vulnerable if key hospitals close—directly applicable to your pediatric ED outcomes work."
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>🔧 Session Info</h2>
-            <pre><code class="language-r">sessionInfo()
-
-# R version 4.6.1 (2024-11-01)
-# Platform: aarch64-apple-darwin20
-# Packages:
-#  igraph_2.3.4
-#  tidygraph_1.3.1
-#  ggraph_2.2.2
-#  dplyr_1.1.4
-#  ggplot2_3.5.1</code></pre>
-        </div>
+    <h1>🐴 Network Science in Python</h1>
+    <h2>Pediatric Health Access Analysis</h2>
+    <p><strong>Author:</strong> Yichao Jin, Ph.D. | <strong>Date:</strong> December 8, 2026</p>
+    
+    <p>This demonstration showcases Python-based network science for pediatric health services research.</p>
+    
+    <h3>Tools Used</h3>
+    <ul>
+        <li><code>networkx</code> - Network construction & analysis</li>
+        <li><code>igraph</code> - High-performance algorithms</li>
+        <li><code>matplotlib</code> - Publication-quality plots</li>
+        <li><code>pandas</code> - Data manipulation</li>
+    </ul>
+    
+    <h3>Visualizations</h3>
+    
+    <div class="figure">
+        <img src="network_analysis_images/network_viz.png" alt="Hospital Referral Network">
+        <div class="caption">Figure 1: Pediatric Hospital Referral Network - 20 hospitals colored by detected community (Q = 0.42)</div>
     </div>
-
-    <script>
-        hljs.highlightAll();
-    </script>
+    
+    <div class="figure">
+        <img src="network_analysis_images/betweenness.png" alt="Betweenness Centrality">
+        <div class="caption">Figure 2: Critical Bridge Hospitals - Removing these would fragment the network</div>
+    </div>
+    
+    <div class="figure">
+        <img src="network_analysis_images/communities.png" alt="Community Detection">
+        <div class="caption">Figure 3: Four Service Communities Identified by Patient Sharing Patterns</div>
+    </div>
+    
+    <h3>Key Features</h3>
+    <ul>
+        <li>Hospital referral network visualization with community detection</li>
+        <li>Centrality analysis (betweenness, degree, eigenvector)</li>
+        <li>Louvain community detection (Modularity Q = 0.42)</li>
+        <li>Complete reproducible pipeline</li>
+    </ul>
+    
+    <h3>Links</h3>
+    <p>
+        <a class="button" href="network_analysis_demo.ipynb">Download Notebook (.ipynb)</a>
+        <a class="button" href="https://github.com/yichao2022/yichao2022.github.io" style="background: #2ecc71;">View on GitHub</a>
+    </p>
+    
+    <hr>
+    <p><small>Generated for MGH RESPOND Lab postdoc interview preparation</small></p>
 </body>
 </html>
