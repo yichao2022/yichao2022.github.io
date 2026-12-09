@@ -12,7 +12,10 @@ format:
 execute:
   echo: false
   warning: false
-message: false
+  message: false
+knitr:
+  opts_chunk:
+    dev: svglite
 ---
 
 ## Overview
@@ -26,18 +29,48 @@ This demonstration showcases **R-based network science** for pediatric health se
 
 ---
 
+## Setup & Libraries
+
+### Required Packages
+
+This analysis relies on four core R packages:
+
+| Package | Purpose | Key Functions |
+|:--------|:--------|:--------------|
+| **igraph** | Network construction & analysis | `graph_from_data_frame()`, `betweenness()`, `cluster_louvain()` |
+| **ggraph** | Network visualization (ggplot2 extension) | `ggraph()`, `geom_edge_link()`, `geom_node_point()` |
+| **dplyr** | Data manipulation | `arrange()`, `desc()`, `%>%` pipe |
+| **ggplot2** | Publication-quality plots | `ggplot()`, `geom_col()`, `theme_minimal()` |
+
+### Environment Setup
+
+```{r setup, include=FALSE}
+# Clear all objects from workspace
+rm(list = ls())
+
+# Load all required libraries
+library(igraph)
+library(ggraph)
+library(ggplot2)
+library(dplyr)
+
+# Set seed for reproducibility
+set.seed(42)
+```
+
+**Notes:**
+- `rm(list = ls())` clears all objects—ensures no conflicts from previous sessions
+- `set.seed(42)` makes network generation reproducible
+- `library(dplyr)` loads the tidyverse data manipulation package (provides `%>%` pipe and `arrange()`) 
+
+---
+
 ## 1. Hospital Referral Network Visualization
 
 ### Network Topology with Communities
 
 ```{r, fig.cap="Pediatric Hospital Referral Network - 20 hospitals colored by detected community"}
-library(igraph)
-library(ggraph)
-library(ggplot2)
-
-set.seed(42)
-
-# Create network
+# Create network using Barabási-Albert model (preferential attachment)
 g <- sample_pa(20, power = 1.2, directed = FALSE)
 V(g)$name <- c("MGH", "BWH", "CHOP", "BCH", "BMC", "Tufts", 
                "CHLA", "Stanford", "Seattle", "Texas",
@@ -45,7 +78,7 @@ V(g)$name <- c("MGH", "BWH", "CHOP", "BCH", "BMC", "Tufts",
                "St.Jude", "Nationwide", "UCSF", "CHB",
                "Mayo", "Cleveland")
 
-# Detect communities
+# Detect communities using Louvain algorithm
 comm <- cluster_louvain(g)
 V(g)$community <- membership(comm)
 
