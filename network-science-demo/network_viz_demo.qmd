@@ -2,7 +2,7 @@
 title: "Network Science in R: Pediatric Health Access Analysis"
 subtitle: "Technical Demonstration for Postdoctoral Position"
 author: "Yichao Jin, Ph.D."
-date: "December 2026"
+date: "December 8, 2026"
 format:
   html:
     toc: true
