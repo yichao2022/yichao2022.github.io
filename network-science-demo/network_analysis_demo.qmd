@@ -1,0 +1,376 @@
+---
+title: "Network Science in R: Pediatric Health Access Analysis"
+subtitle: "Technical Demonstration for Postdoctoral Position"
+author: "Yichao Jin, Ph.D."
+date: "December 2026"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: false
+    code-tools: true
+    theme: cosmo
+    css: styles.css
+    include-before-body: header.html
+  pdf:
+    toc: true
+    number-sections: true
+    colorlinks: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 7,
+  dpi = 150
+)
+```
+
+## Overview {.unnumbered}
+
+This document demonstrates expertise in **R-based network science** applied to pediatric health services research. The analysis showcases core competencies requested in the position:
+
+- **igraph** for network construction and analysis
+- **Centrality metrics** to identify critical access points
+- **Community detection** (Louvain algorithm) for service clustering
+- **Visualization** with ggraph
+- **Interpretation** for policy-relevant insights
+
+---
+
+## 1. Setup & Libraries
+
+```{r libraries}
+# Core network analysis
+library(igraph)
+
+# Tidyverse-style network manipulation
+library(tidygraph)
+
+# Network visualization
+library(ggraph)
+
+# Data manipulation
+library(dplyr)
+library(tidyr)
+
+# Visualization themes
+library(ggplot2)
+
+# Print package versions for reproducibility
+cat("igraph:", packageVersion("igraph"), "\n")
+cat("tidygraph:", packageVersion("tidygraph"), "\n")
+cat("ggraph:", packageVersion("ggraph"), "\n")
+```
+
+---
+
+## 2. Simulated Dataset: Pediatric Health Access Network
+
+We simulate a realistic scenario: **patient-hospital referral networks** for pediatric emergency care.
+
+```{r create-data}
+# Set seed for reproducibility
+set.seed(42)
+
+# Simulate hospital nodes (20 hospitals)
+hospitals <- data.frame(
+  id = paste0("H", 1:20),
+  name = c(
+    "Children's Hospital Boston", "MGH", "Brigham", "BMC", "Tufts",
+    "Boston Children", "MGH", "BWH", "CHOP", "Seattle Children",
+    "Texas Children", "Cincinnati Children", "SickKids", "RCH", "Rady",
+    "St. Jude", "Nationwide", "CHLA", "UCSF Benioff", "Stanford Children"
+  ),
+  type = sample(c("Academic", "Community", "Specialty"), 20, replace = TRUE),
+  volume = sample(500:5000, 20, replace = TRUE)  # Annual pediatric ED visits
+)
+
+# Simulate patient referrals (edges)
+# Patients often go to multiple hospitals or get transferred
+n_edges <- 150
+edges <- data.frame(
+  from = sample(hospitals$id, n_edges, replace = TRUE, prob = hospitals$volume),
+  to = sample(hospitals$id, n_edges, replace = TRUE, prob = hospitals$volume),
+  weight = sample(1:50, n_edges, replace = TRUE)  # Number of shared patients
+) %>%
+  filter(from != to) %>%  # Remove self-loops
+  group_by(from, to) %>%
+  summarise(weight = sum(weight), .groups = "drop") %>%
+  distinct()
+
+cat("Network dimensions:\n")
+cat("- Nodes (hospitals):", nrow(hospitals), "\n")
+cat("- Edges (referrals):", nrow(edges), "\n")
+```
+
+---
+
+## 3. Network Construction
+
+```{r build-network}
+# Create igraph object from edge list
+g <- graph_from_data_frame(
+  edges,
+  directed = FALSE,  # Undirected: patient sharing is bidirectional
+  vertices = hospitals
+)
+
+# Basic network properties
+cat("Network Properties:\n")
+cat("- Nodes:", vcount(g), "\n")
+cat("- Edges:", ecount(g), "\n")
+cat("- Density:", round(graph.density(g), 3), "\n")
+cat("- Average path length:", round(mean_distance(g), 2), "\n")
+cat("- Diameter:", diameter(g), "\n")
+```
+
+---
+
+## 4. Centrality Analysis: Identifying Critical Access Points
+
+### 4.1 Degree Centrality (Hub Identification)
+
+```{r degree-centrality}
+# Calculate degree centrality (normalized)
+V(g)$degree <- degree(g, normalized = TRUE)
+
+# Top 5 hubs
+top_hubs <- data.frame(
+  hospital = V(g)$name,
+  degree = V(g)$degree,
+  volume = V(g)$volume
+) %>%
+  arrange(desc(degree)) %>%
+  head(5)
+
+print("Top 5 Hub Hospitals (by degree centrality):")
+print(top_hubs)
+```
+
+### 4.2 Betweenness Centrality (Bridge/Bottleneck Identification)
+
+**Key insight**: Hospitals with high betweenness are "referral bridges"—removing them would fragment the network.
+
+```{r betweenness-centrality}
+# Calculate betweenness centrality
+V(g)$betweenness <- betweenness(g, normalized = TRUE, weights = E(g)$weight)
+
+# Top 5 bridges
+top_bridges <- data.frame(
+  hospital = V(g)$name,
+  betweenness = V(g)$betweenness,
+  type = V(g)$type
+) %>%
+  arrange(desc(betweenness)) %>%
+  head(5)
+
+print("Top 5 Bridge Hospitals (by betweenness centrality):")
+print(top_bridges)
+```
+
+### 4.3 Eigenvector Centrality (Influence)
+
+```{r eigen-centrality}
+# Calculate eigenvector centrality
+V(g)$eigen <- eigen_centrality(g, weights = E(g)$weight)$vector
+
+# Summary table of all centrality measures
+centrality_summary <- data.frame(
+  Hospital = V(g)$name,
+  Type = V(g)$type,
+  Volume = V(g)$volume,
+  Degree = round(V(g)$degree, 3),
+  Betweenness = round(V(g)$betweenness, 3),
+  Eigenvector = round(V(g)$eigen, 3)
+)
+
+print("Centrality Summary (top 10 by eigenvector):")
+centrality_summary %>% arrange(desc(Eigenvector)) %>% head(10) %>% print()
+```
+
+---
+
+## 5. Community Detection: Service Network Clusters
+
+### 5.1 Louvain Algorithm (Most Common)
+
+```{r community-detection}
+# Louvain community detection
+comm <- cluster_louvain(g, weights = E(g)$weight)
+
+# Assign community membership
+V(g)$community <- membership(comm)
+
+# Community statistics
+cat("Community Detection Results:\n")
+cat("- Number of communities:", length(comm), "\n")
+cat("- Modularity (Q):", round(modularity(comm), 3), "\n")
+cat("- Q > 0.3 indicates significant community structure\n\n")
+
+# Community sizes
+comm_sizes <- sizes(comm)
+cat("Community sizes:\n")
+print(comm_sizes)
+```
+
+### 5.2 Community Characterization
+
+```{r community-analysis}
+# Analyze communities
+comm_analysis <- data.frame(
+  hospital = V(g)$name,
+  type = V(g)$type,
+  community = V(g)$community,
+  volume = V(g)$volume
+) %>%
+  group_by(community) %>%
+  summarise(
+    n_hospitals = n(),
+    avg_volume = mean(volume),
+    types = paste(unique(type), collapse = ", "),
+    .groups = "drop"
+  )
+
+print("Community Characteristics:")
+print(comm_analysis)
+```
+
+---
+
+## 6. Visualization
+
+### 6.1 Basic Network Layout
+
+```{r viz-basic, fig.cap="Pediatric Hospital Referral Network"}
+# Set node size by patient volume
+V(g)$size <- sqrt(V(g)$volume) / 3
+
+# Color by community
+V(g)$color <- V(g)$community
+
+# Plot using ggraph
+ggraph(g, layout = "fr") +  # Fruchterman-Reingold force-directed
+  geom_edge_link(aes(alpha = weight), color = "gray60") +
+  geom_node_point(aes(size = volume, color = factor(community)), alpha = 0.8) +
+  geom_node_text(aes(label = name), repel = TRUE, size = 2.5) +
+  scale_color_discrete(name = "Community") +
+  theme_void() +
+  labs(title = "Pediatric Hospital Referral Network",
+       subtitle = "Nodes sized by patient volume, colored by detected community") +
+  theme(legend.position = "bottom")
+```
+
+### 6.2 Centrality Visualization
+
+```{r viz-centrality, fig.cap="Betweenness Centrality (Bridges)"}
+ggraph(g, layout = "fr") +
+  geom_edge_link(alpha = 0.3) +
+  geom_node_point(aes(size = betweenness, color = betweenness), alpha = 0.8) +
+  geom_node_text(aes(label = ifelse(betweenness > 0.1, name, "")), 
+                 repel = TRUE, size = 3, fontface = "bold") +
+  scale_color_gradient(low = "lightblue", high = "red", name = "Betweenness") +
+  scale_size_continuous(range = c(2, 15), name = "Betweenness") +
+  theme_void() +
+  labs(title = "Bridge Hospitals (Betweenness Centrality)",
+       subtitle = "Red = critical bridges; removal would fragment network") +
+  theme(legend.position = "right")
+```
+
+### 6.3 Community Visualization
+
+```{r viz-community, fig.cap="Service Network Communities"}
+ggraph(g, layout = "fr") +
+  geom_edge_link(aes(alpha = weight), color = "gray70") +
+  geom_node_point(aes(size = volume, color = factor(community)), alpha = 0.7) +
+  facet_nodes(~community) +
+  theme_void() +
+  labs(title = "Service Network Communities",
+       subtitle = "Hospitals clustered by patient sharing patterns") +
+  theme(legend.position = "none",
+        strip.text = element_text(face = "bold", size = 12))
+```
+
+---
+
+## 7. Policy-Relevant Insights
+
+```{r insights}
+# Identify underserved communities
+comm_access <- data.frame(
+  community = V(g)$community,
+  hospital = V(g)$name,
+  volume = V(g)$volume,
+  bridges = V(g)$betweenness
+) %>%
+  group_by(community) %>%
+  summarise(
+    total_volume = sum(volume),
+    n_hospitals = n(),
+    max_bridge = max(bridges),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    # Identify communities with high dependency on bridges
+    risk_level = ifelse(max_bridge > 0.15, "High", "Low")
+  )
+
+cat("Access Risk Analysis:\n")
+cat("Communities with high bridge dependency are vulnerable to service disruption\n\n")
+print(comm_access)
+```
+
+---
+
+## 8. Export & Reproducibility
+
+```{r export}
+# Save network as GraphML for sharing with colleagues
+write_graph(g, "~/Documents/interview_prep/network_science_demo/pediatric_network.graphml", format = "graphml")
+
+# Save centrality results
+centrality_export <- centrality_summary %>%
+  arrange(desc(Betweenness))
+
+write.csv(centrality_export, 
+          "~/Documents/interview_prep/network_science_demo/centrality_results.csv",
+          row.names = FALSE)
+
+cat("Exported:\n")
+cat("- Network: pediatric_network.graphml\n")
+cat("- Centrality results: centrality_results.csv\n")
+```
+
+---
+
+## Summary {.unnumbered}
+
+This analysis demonstrates:
+
+1. **Network Construction**: Building weighted graphs from health services data
+2. **Centrality Metrics**: Identifying hubs (degree), bridges (betweenness), and influencers (eigenvector)
+3. **Community Detection**: Louvain algorithm for service clustering (modularity = `r round(modularity(comm), 3)`)
+4. **Visualization**: Publication-ready network plots with ggraph
+5. **Interpretation**: Translating network metrics into policy insights (access vulnerability)
+
+**Technical Competencies Demonstrated:**
+- R/igraph for complex network analysis
+- Tidyverse-style data manipulation with networks
+- Reproducible research with Quarto
+- Health services research applications
+
+---
+
+## Session Info {.unnumbered}
+
+```{r session-info}
+sessionInfo()
+```
