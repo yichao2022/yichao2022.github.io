@@ -20,18 +20,25 @@ jobs:
         uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.3.0'
+          use-public-rspm: true
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev \
             libfontconfig1-dev libfreetype6-dev libpng-dev libtiff5-dev \
-            libjpeg-dev libfribidi-dev libharfbuzz-dev libgdal-dev libgeos-dev \
-            libproj-dev libudunits2-dev libgmp-dev libglpk-dev libxt-dev
+            libjpeg-dev libfribidi-dev libharfbuzz-dev libxt-dev
 
-      - name: Install R packages
-        run: |
-          Rscript -e "install.packages(c('knitr', 'rmarkdown', 'igraph', 'tidygraph', 'ggraph', 'dplyr', 'ggplot2'), repos='https://cran.r-project.org')"
+      - name: Install R packages with caching
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            knitr
+            rmarkdown
+            igraph
+            ggraph
+            dplyr
+            ggplot2
 
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2
