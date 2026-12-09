@@ -9,13 +9,11 @@ format:
     theme: cosmo
     fig-width: 10
     fig-height: 7
+    embed-resources: true
 execute:
   echo: false
   warning: false
-  message: false
-knitr:
-  opts_chunk:
-    dev: svglite
+message: false
 ---
 
 ## Overview
@@ -31,9 +29,7 @@ This demonstration showcases **R-based network science** for pediatric health se
 
 ## Setup & Libraries
 
-### Required Packages
-
-This analysis relies on four core R packages:
+### Required R Packages
 
 | Package | Purpose | Key Functions |
 |:--------|:--------|:--------------|
@@ -60,8 +56,8 @@ set.seed(42)
 
 **Notes:**
 - `rm(list = ls())` clears all objects—ensures no conflicts from previous sessions
+- `library(dplyr)` loads the tidyverse data manipulation package (provides `%>%` pipe and `arrange()`)
 - `set.seed(42)` makes network generation reproducible
-- `library(dplyr)` loads the tidyverse data manipulation package (provides `%>%` pipe and `arrange()`) 
 
 ---
 
@@ -78,7 +74,7 @@ V(g)$name <- c("MGH", "BWH", "CHOP", "BCH", "BMC", "Tufts",
                "St.Jude", "Nationwide", "UCSF", "CHB",
                "Mayo", "Cleveland")
 
-# Detect communities using Louvain algorithm
+# Detect communities
 comm <- cluster_louvain(g)
 V(g)$community <- membership(comm)
 
